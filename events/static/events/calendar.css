@@ -53,7 +53,7 @@
     box-sizing: border-box;
     width: max-content;
     min-width: 100%;
-    max-width: min(320px, calc(100vw - 3rem));
+    max-width: min(320px, calc(100vw - 1rem));
     padding: 4px;
     border: 1px solid #d5ded7;
     border-radius: 8px;
