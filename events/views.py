@@ -981,6 +981,16 @@ class EventSearchMixin:
     def get_queryset(self):
         """Filter events by status, keyword, and validated form fields."""
         self.query = self.request.GET.get("q", "").strip()
+        if len(self.query) > MAX_PROMPT_LENGTH:
+            # Very long searches used to reach the server as huge URLs and
+            # fail with a raw 414 page (#239). The box stops at this length;
+            # anything longer from a pasted link is cut to the same limit.
+            self.query = self.query[:MAX_PROMPT_LENGTH].strip()
+            messages.info(
+                self.request,
+                f"Searches are limited to {MAX_PROMPT_LENGTH} characters, "
+                "so only the first part of your text was used.",
+            )
 
         form = EventFilterForm(self.request.GET)
         is_valid = form.is_valid()
