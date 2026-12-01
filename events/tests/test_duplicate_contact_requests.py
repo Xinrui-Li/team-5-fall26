@@ -1,10 +1,13 @@
 """Regression tests: one contact invitation per pair, across all events."""
 
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import ContactPermission, User
-from events.contact_services import create_contact_request
+from events.contact_services import DECLINED_REQUEST_COOLDOWN, create_contact_request
 from events.models import ContactRequest, Event, EventInterest, Notification
 
 
@@ -61,13 +64,19 @@ class DuplicateContactRequestTests(TestCase):
         self.assertEqual(ContactRequest.objects.count(), 1)
 
     def test_declined_request_allows_a_later_new_request(self):
-        """Declining an invitation still allows someone to try again."""
+        """Declining an invitation still allows someone to try again later.
+
+        Once the cooldown after a decline has passed (#250), a new request
+        can be sent.
+        """
         first, created = create_contact_request(
             self.first, self.sender, self.recipient, "Hi"
         )
         self.assertTrue(created)
-        first.status = ContactRequest.Status.DECLINED
-        first.save(update_fields=["status"])
+        ContactRequest.objects.filter(pk=first.pk).update(
+            status=ContactRequest.Status.DECLINED,
+            updated_at=timezone.now() - DECLINED_REQUEST_COOLDOWN - timedelta(days=1),
+        )
         another, created = create_contact_request(
             self.second, self.sender, self.recipient, "Maybe later?"
         )

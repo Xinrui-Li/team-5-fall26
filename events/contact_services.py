@@ -1,13 +1,40 @@
 """Shared contact-request workflows."""
 
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from accounts.ban_services import get_active_ban, require_unbanned_user
 from accounts.models import ContactPermission, User
 
+from .filters import NYC_TIMEZONE
 from .models import ContactRequest, Conversation, Event, EventInterest, Registration
 from .notifications import notify_contact_request
+
+# After someone declines a request, the sender waits this long before asking
+# again, so "Require approval" can't be worn down by repeat requests (#250).
+DECLINED_REQUEST_COOLDOWN = timedelta(days=30)
+
+
+def can_request_again_at(contact_request):
+    """Return when the sender of a declined request may send a new one."""
+    return contact_request.updated_at + DECLINED_REQUEST_COOLDOWN
+
+
+def recent_declined_request(sender, recipient):
+    """Return the sender's request to recipient declined within the cooldown."""
+    return (
+        ContactRequest.objects.filter(
+            sender=sender,
+            recipient=recipient,
+            status=ContactRequest.Status.DECLINED,
+            updated_at__gt=timezone.now() - DECLINED_REQUEST_COOLDOWN,
+        )
+        .order_by("-updated_at", "-pk")
+        .first()
+    )
 
 
 def participant_events(user):
@@ -46,7 +73,11 @@ def create_contact_request(
     message,
     notification_sender=notify_contact_request,
 ):
-    """Create one eligible event contact request, or return an existing one."""
+    """Create one eligible event contact request, or return an existing one.
+
+    A request the recipient declined in the last ``DECLINED_REQUEST_COOLDOWN``
+    is returned instead of a new one, so the caller can say when to retry.
+    """
     with transaction.atomic():
         # Lock both users in the same order, including for requests sent in
         # opposite directions, to prevent duplicate pending invitations.
@@ -87,6 +118,10 @@ def create_contact_request(
         if existing:
             return existing, False
 
+        declined = recent_declined_request(sender, recipient)
+        if declined:
+            return declined, False
+
         contact_request = ContactRequest.objects.create(
             event=event,
             sender=sender,
@@ -103,3 +138,12 @@ def create_contact_request(
             Conversation.get_or_create_for_users(sender, recipient)
 
     return contact_request, True
+
+
+def retry_message(contact_request):
+    """Tell a sender when they can ask again, without saying it was declined."""
+    retry_on = timezone.localtime(can_request_again_at(contact_request), NYC_TIMEZONE)
+    return (
+        "You can't send this person another contact request yet. "
+        f"Try again after {retry_on:%b} {retry_on.day}."
+    )
