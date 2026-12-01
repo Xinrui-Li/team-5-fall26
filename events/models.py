@@ -216,13 +216,25 @@ class Event(models.Model):
     def is_cancelled(self):
         """Return whether the host or the feed cancelled this event.
 
-        Hosts cancel through the cancelled status. The feed has no such
-        status and instead prefixes the title, spelled both "CANCELLED" and
-        "CANCELED".
+        Hosts cancel through the cancelled status, so a hosted event whose
+        title starts with "Cancelled" is still upcoming. The NYC Parks feed has
+        no such status and instead prefixes the title, spelled both
+        "CANCELLED" and "CANCELED"; that rule applies to feed events only.
         """
         if self.status == self.Status.CANCELLED:
             return True
+        if self.host_id is not None:
+            return False
         return self.title.lstrip().upper().startswith(("CANCELLED", "CANCELED"))
+
+
+def feed_cancelled_title_q():
+    """Match NYC Parks feed events whose title marks them cancelled.
+
+    Hosted events are never matched: their status is the only way they get
+    cancelled. Mirrors ``Event.is_cancelled`` for database queries.
+    """
+    return Q(host__isnull=True, title__iregex=r"^\s*(CANCELLED|CANCELED)")
 
 
 class FavoriteEvent(models.Model):

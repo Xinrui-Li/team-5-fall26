@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from accounts.ban_services import get_active_ban, require_unbanned_user
 
-from .models import Event, EventPhoto
+from .models import Event, EventPhoto, feed_cancelled_title_q
 
 logger = logging.getLogger(__name__)
 MAX_PHOTOS = 10
@@ -32,7 +32,7 @@ def uploadable_events(user):
             start_time__lte=timezone.now(),
         )
         .exclude(status=Event.Status.CANCELLED)
-        .exclude(title__iregex=r"^\s*(CANCELLED|CANCELED)")
+        .exclude(feed_cancelled_title_q())
         .distinct()
         .order_by("-start_time", "title", "pk")
     )
