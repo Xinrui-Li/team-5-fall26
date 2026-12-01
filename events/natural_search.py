@@ -219,6 +219,11 @@ def natural_search_url(request, past=False):
     if "asked" in request.GET:
         # A resolved prompt must not be interpreted again after the redirect.
         return None
+    status = Event.Status.DONE if past else Event.Status.UPCOMING
+    if Event.objects.listed().filter(status=status, title__iexact=prompt).exists():
+        # Typing an event's full title should find that event, not be turned
+        # into a category search that leaves it out (#241).
+        return None
 
     today = nyc_today()
     if "nl" in request.GET:
@@ -239,7 +244,6 @@ def natural_search_url(request, past=False):
     if not keywords and not filter_params(filters) and not past:
         # "What's on?" lists everything coming up.
         filters["date_from"] = today
-    status = Event.Status.DONE if past else Event.Status.UPCOMING
     broader = any_word_query(keywords)
     if broader:
         events = filter_events(Event.objects.listed().filter(status=status), filters)
