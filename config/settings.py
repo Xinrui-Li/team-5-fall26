@@ -304,6 +304,13 @@ if GOOGLE_OAUTH_ENABLED:
 # Google receives an HTTPS redirect_uri instead of the internal HTTP URL.
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # The deployed site is HTTPS only, so session and CSRF cookies must never
+    # travel over plain http://, and browsers should go straight to https://
+    # on later visits. Subdomains are left out because the host is a shared
+    # elasticbeanstalk.com name.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", 30 * 24 * 60 * 60))
 
 # Hosted events must start and end within this many days from now. Without a
 # limit, 9999-12-31 11:59 PM in New York becomes the year 10000 in UTC, which
