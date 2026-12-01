@@ -1227,9 +1227,6 @@
 
                     <p class="muted">
                         Posted {{ post.created_at|date:"M j, Y, g:i A" }}
-                        {% if post.updated_at != post.created_at %}
-                            · Edited
-                        {% endif %}
                     </p>
 
                     <div class="post-body">{{ post.body }}</div>
