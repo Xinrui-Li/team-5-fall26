@@ -112,6 +112,10 @@ class DeleteAccountView(LoginRequiredMixin, FormView):
             notify_interested(event, subject, body)
 
 
+# Interested events shown on a public profile before "Show all".
+INTERESTED_EVENTS_PREVIEW_LIMIT = 3
+
+
 @method_decorator(never_cache, name="dispatch")
 class PublicProfileView(LoginRequiredMixin, DetailView):
     """Display a lightweight community profile."""
