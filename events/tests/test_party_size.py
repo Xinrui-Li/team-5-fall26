@@ -242,7 +242,7 @@ class ChangePartySizeTests(PartySizeTestCase):
             end_time=timezone.now() - timedelta(hours=1),
         )
         self.client.force_login(self.lucy)
-        response = self.client.post(self.cancel_url)
+        response = self.client.post(self.cancel_url, follow=True)
 
         self.assertTrue(Registration.objects.exists())
         self.assertFalse(self.host_notifications().exists())
