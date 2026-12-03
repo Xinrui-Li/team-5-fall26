@@ -292,7 +292,7 @@ class ContactNotificationTests(NotifyTestCase):
         self.client.post(url)
         notification.refresh_from_db()
         resolved_at = notification.read_at
-        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertRedirects(self.client.post(url), self.detail_url)
         notification.refresh_from_db()
         self.assertEqual(notification.read_at, resolved_at)
         self.client.logout()
@@ -450,7 +450,7 @@ class ConcurrentContactNotificationTests(TransactionTestCase):
                 (self.recipient.pk, (contact_request.pk, "decline")),
             ],
         )
-        self.assertEqual(sorted(results), [302, 404])
+        self.assertEqual(results, [302, 302])
         contact_request.refresh_from_db()
         self.assertIn(contact_request.status, ("accepted", "declined"))
         self.assertIsNotNone(Notification.objects.get().read_at)
