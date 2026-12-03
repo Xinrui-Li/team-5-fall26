@@ -82,6 +82,7 @@ def recommended_events(user, limit=RECOMMENDATION_LIMIT):
         .exclude(title__istartswith="canceled")
         .exclude(pk__in=Registration.objects.filter(user=user).values("event_id"))
         .exclude(pk__in=EventInterest.objects.filter(user=user).values("event_id"))
+        .exclude(host=user)
     )
 
     scores = defaultdict(float)
