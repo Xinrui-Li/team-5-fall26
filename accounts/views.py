@@ -28,6 +28,7 @@ from events.ratings import host_rating_summary, latest_host_comments
 from events.similar_interests import public_match_for_event
 from events.photos import gallery_context
 from .ban_services import get_active_ban
+from .cache_locks import cache_key_lock
 from .forms import AccountSettingsForm, DeleteAccountForm, LoginForm, RegistrationForm
 
 
@@ -498,8 +499,10 @@ class CustomLoginView(LoginView):
                 # Already locked and left out of the password check.
                 continue
             attempt_key = self._get_attempt_key(subject)
-            attempts = cache.get(attempt_key, 0) + 1
-            cache.set(attempt_key, attempts, LOCKOUT_DURATION_SECONDS)
+            # Simultaneous failures are counted one at a time (#201).
+            with cache_key_lock(attempt_key):
+                attempts = cache.get(attempt_key, 0) + 1
+                cache.set(attempt_key, attempts, LOCKOUT_DURATION_SECONDS)
             if attempts >= LOCKOUT_THRESHOLD:
                 cache.set(
                     self._get_lock_expiry_key(subject),

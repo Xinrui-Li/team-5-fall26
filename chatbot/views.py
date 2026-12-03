@@ -12,6 +12,8 @@ from django.http import Http404, JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from accounts.cache_locks import cache_key_lock
+
 from . import gemini
 from .assistant import (
     INQUIRIES_KEY,
@@ -73,17 +75,19 @@ def over_limit(key, limit):
     Each counter covers a fixed window that starts with its first request.
     The window's end is stored next to the count, because the database
     cache's ``incr()`` resets the expiry and would stretch the window on
-    every request, including rejected ones.
+    every request, including rejected ones. Simultaneous requests are counted
+    one at a time (#201).
     """
     key = f"chatbot-rate:{key}"
-    now = time.time()
-    stored = cache.get(key)
-    if isinstance(stored, tuple) and stored[1] > now:
-        count, window_ends = stored
-    else:
-        count, window_ends = 0, now + RATE_WINDOW_SECONDS
-    count += 1
-    cache.set(key, (count, window_ends), math.ceil(window_ends - now))
+    with cache_key_lock(key):
+        now = time.time()
+        stored = cache.get(key)
+        if isinstance(stored, tuple) and stored[1] > now:
+            count, window_ends = stored
+        else:
+            count, window_ends = 0, now + RATE_WINDOW_SECONDS
+        count += 1
+        cache.set(key, (count, window_ends), math.ceil(window_ends - now))
     return count > limit
 
 
