@@ -163,15 +163,30 @@ class CancelEventTests(CancelTestCase):
 
     def test_cancelling_twice_notifies_once(self):
         self.cancel()
-        self.assertEqual(self.cancel().status_code, 404)
+        response = self.cancel()
+        self.assertRedirects(response, self.detail_url)
+        self.assertContains(response, "This event was already cancelled.")
         self.assertEqual(len(mail.outbox), 2)
+
+    def test_opening_cancel_page_after_cancelling_returns_to_the_event(self):
+        """A second tab that still shows the Cancel button isn't a dead end."""
+        self.cancel()
+        response = self.client.get(self.cancel_url, follow=True)
+        self.assertRedirects(response, self.detail_url)
+        self.assertContains(response, "This event was already cancelled.")
+
+    def test_bystander_still_cannot_reach_a_cancelled_event(self):
+        self.cancel()
+        self.assertEqual(self.cancel(user=self.bystander).status_code, 404)
 
     def test_simultaneous_cancel_notifies_once(self):
         """A request that loaded the event before another cancelled it stops."""
         stale = Event.objects.get(pk=self.event.pk)
         Event.objects.filter(pk=self.event.pk).update(status=Event.Status.CANCELLED)
-        with patch("events.views.get_hosted_upcoming_event", return_value=stale):
-            self.assertEqual(self.cancel().status_code, 404)
+        self.client.force_login(self.host)
+        with patch("events.views.get_object_or_404", return_value=stale):
+            response = self.client.post(self.cancel_url, {"message": ""})
+        self.assertRedirects(response, self.detail_url)
         self.assertEqual(mail.outbox, [])
         self.assertFalse(Notification.objects.exists())
 
