@@ -153,7 +153,7 @@ class ChatMessageTests(ChatTestCase):
                     reverse("chatbot:message"),
                     json.dumps({"message": "Hi"}),
                     content_type="application/json",
-                    HTTP_X_FORWARDED_FOR="127.0.0.1, 10.0.0.1",
+                    HTTP_X_FORWARDED_FOR="10.0.0.1, 127.0.0.1",
                 )
         self.assertEqual((first.status_code, second.status_code), (200, 429))
 
