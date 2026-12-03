@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import ContactPermission, User
 from events.contact_services import (
     DECLINED_REQUEST_COOLDOWN,
     create_contact_request,
@@ -90,6 +90,22 @@ class DeclinedRequestCooldownTests(TestCase):
         self.assertTrue(retry_notes)
         # The sender isn't told that the other person declined.
         self.assertFalse(any("declined" in n.lower() for n in retry_notes))
+
+    def test_direct_message_button_explains_the_wait(self):
+        """Switching to open contact doesn't lift an earlier decline's wait."""
+        self.decline_first_request()
+        self.recipient.contact_permission = ContactPermission.OPEN
+        self.recipient.save(update_fields=["contact_permission"])
+        response = self.client.post(
+            reverse("message_user", args=[self.recipient.pk]),
+            {"direct": "1"},
+            follow=True,
+        )
+        self.assertRedirects(
+            response, reverse("message_user", args=[self.recipient.pk])
+        )
+        self.assertEqual(ContactRequest.objects.count(), 1)
+        self.assertContains(response, "Try again after")
 
     def test_request_allowed_again_after_cooldown(self):
         first = self.decline_first_request()
