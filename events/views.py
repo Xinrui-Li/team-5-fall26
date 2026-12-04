@@ -206,12 +206,26 @@ def notify_attendees(request, pk):
     return redirect(detail_url)
 
 
+def already_cancelled(request, pk):
+    """Send a host back to an event that has already been cancelled."""
+    messages.info(request, "This event was already cancelled.")
+    return redirect("event_detail", pk=pk)
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def cancel_event(request, pk):
     """Confirm, then cancel a host's event and tell everyone interested or
-    registered."""
-    event = get_hosted_upcoming_event(request.user, pk)
+    registered.
+
+    If it was already cancelled, for example in another tab, the host goes
+    back to the event page with a message.
+    """
+    event = get_object_or_404(Event, pk=pk, host=request.user)
+    if event.status == Event.Status.CANCELLED:
+        return already_cancelled(request, pk)
+    if not event.is_open:
+        raise Http404("This event has ended.")
     form = CancelEventForm(request.POST if request.method == "POST" else None)
     if form.is_bound and form.is_valid():
         detail_url = reverse("event_detail", args=[event.pk])
@@ -222,7 +236,7 @@ def cancel_event(request, pk):
                 pk=event.pk, status=Event.Status.UPCOMING
             ).update(status=Event.Status.CANCELLED, updated_at=timezone.now())
             if not cancelled:
-                raise Http404("This event was already cancelled.")
+                return already_cancelled(request, pk)
             event.status = Event.Status.CANCELLED
             count = notify_interested(
                 event,
