@@ -116,11 +116,7 @@ class MyPlansTests(TestCase):
             start_time=start,
             status=Event.Status.CANCELLED,
         )
-        self.register(
-            make_event(
-                "feed", "CANCELLED: Feed Event", host=self.other, start_time=start
-            )
-        )
+        self.register(make_event("feed", "CANCELLED: Feed Event", start_time=start))
         self.register(
             make_event(
                 "done",

@@ -6,7 +6,13 @@ from datetime import timedelta
 from django.utils import timezone
 
 from .filters import filter_events
-from .models import Event, EventInterest, Registration, SearchHistory
+from .models import (
+    Event,
+    EventInterest,
+    Registration,
+    SearchHistory,
+    feed_cancelled_title_q,
+)
 from .search import search_events
 
 SEARCH_HISTORY_DAYS = 30
@@ -78,8 +84,7 @@ def recommended_events(user, limit=RECOMMENDATION_LIMIT):
             status=Event.Status.UPCOMING,
             start_time__gte=now,
         )
-        .exclude(title__istartswith="cancelled")
-        .exclude(title__istartswith="canceled")
+        .exclude(feed_cancelled_title_q())
         .exclude(pk__in=Registration.objects.filter(user=user).values("event_id"))
         .exclude(pk__in=EventInterest.objects.filter(user=user).values("event_id"))
         .exclude(host=user)

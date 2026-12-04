@@ -121,9 +121,11 @@ class FavoriteEventTests(TestCase):
         self.event.save(update_fields=["start_time"])
         self.save_favorite()
         self.assertFalse(FavoriteEvent.objects.exists())
+        # Only NYC Parks feed events (no host) are cancelled by title (#237).
+        self.event.host = None
         self.event.title = "CANCELED Walking group"
         self.event.start_time = timezone.now() + timedelta(days=2)
-        self.event.save(update_fields=["start_time", "title"])
+        self.event.save(update_fields=["host", "start_time", "title"])
         self.save_favorite()
         self.assertFalse(FavoriteEvent.objects.exists())
 
