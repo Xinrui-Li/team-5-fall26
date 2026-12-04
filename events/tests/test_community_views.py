@@ -146,6 +146,17 @@ class EventDiscussionViewTests(CommunityViewTestBase):
         self.assertEqual(post.author, self.alice)
         self.assertEqual(post.event, self.event)
 
+    def test_new_comment_does_not_show_edited_label(self):
+        """New comments show their posting time without an Edited label."""
+        response = self.client.post(
+            reverse("create_event_post", args=[self.event.pk]),
+            {"body": "A new comment"},
+            follow=True,
+        )
+        self.assertContains(response, "A new comment")
+        self.assertContains(response, "Posted ")
+        self.assertNotContains(response, "· Edited")
+
     def test_blank_post_is_not_saved(self):
         response = self.client.post(
             reverse("create_event_post", args=[self.event.pk]),
