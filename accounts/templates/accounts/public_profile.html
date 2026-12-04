@@ -590,7 +590,8 @@
                         <li class="host-comment" id="rating-{{ rating.pk }}">
                             <div class="host-comment-head">
                                 {% if host_rating.show_average %}<span class="rate-stars-readonly" aria-label="{{ rating.stars }} out of 5 stars">{% for n in "12345" %}<span{% if forloop.counter <= rating.stars %} class="on"{% endif %} aria-hidden="true">★</span>{% endfor %}</span>{% endif %}
-                                <span>{{ rating.event.title }} · {{ rating.updated_at|date:"M Y" }}</span>
+                                {# No event title: with only a few guests it would show who wrote the review (#248). #}
+                                <span>{{ rating.updated_at|date:"M Y" }}</span>
                             </div>
                             <p>{{ rating.comment }}</p>
                             {% if not viewer_banned and rating.rater_id != request.user.pk %}

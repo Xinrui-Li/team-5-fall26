@@ -552,10 +552,12 @@ class ProfileRatingTests(RatingTestCase):
         response = self.client.get(self.url)
         self.assertContains(response, "Rated 4.3 out of 5 from 3 ratings")
         self.assertContains(response, "Lovely morning")
-        self.assertContains(response, "Sunrise Yoga")
         html = response.content.decode()
         section = html[html.index('id="host-ratings"') :]
         self.assertNotIn("maya", section)
+        # The event title would narrow a review down to its few guests (#248).
+        comments = section[section.index('class="host-comment-list"') :]
+        self.assertNotIn("Sunrise Yoga", comments)
         maya_rating = HostRating.objects.get(rater=self.attendee)
         own_rating = HostRating.objects.get(rater=self.stranger)
         self.assertIn(reverse("host_rating_report", args=[maya_rating.pk]), section)
