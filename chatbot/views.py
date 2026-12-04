@@ -62,9 +62,16 @@ def error(message, status):
 
 
 def client_ip(request):
-    """Return the visitor's address, as reported by Elastic Beanstalk's proxy."""
+    """Return the visitor's address, as reported by Elastic Beanstalk's proxy.
+
+    nginx adds the address it got the request from to the end of
+    X-Forwarded-For. Anything before that was sent by the visitor, who could
+    make up a new address for every request (#254). With another proxy, such
+    as a load balancer, in front of nginx, the last address would be that
+    proxy's, and this would need to change.
+    """
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return forwarded.split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+    return forwarded.split(",")[-1].strip() or request.META.get("REMOTE_ADDR", "")
 
 
 def over_limit(key, limit):
