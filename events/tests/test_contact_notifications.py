@@ -98,6 +98,10 @@ class ContactNotificationTests(NotifyTestCase):
         contact_request = ContactRequest.objects.get()
         self.client.force_login(self.fan)
         self.client.post(self.response_url(contact_request, "decline"))
+        # A retry is allowed once the cooldown after a decline has passed (#250).
+        ContactRequest.objects.filter(pk=contact_request.pk).update(
+            updated_at=timezone.now() - timedelta(days=31)
+        )
         self.client.force_login(self.host)
         self.client.post(self.send_url)
         self.assertEqual(ContactRequest.objects.count(), 2)

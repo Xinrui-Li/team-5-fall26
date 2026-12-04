@@ -14,7 +14,11 @@ from accounts.ban_responses import banned_response
 from accounts.ban_services import get_active_ban
 from accounts.models import User
 
-from .contact_services import create_contact_request, participates_in_event
+from .contact_services import (
+    create_contact_request,
+    participates_in_event,
+    retry_message,
+)
 from .forms import ContactRequestForm, EventPostForm, EventReplyForm
 from .models import (
     ContactRequest,
@@ -297,6 +301,9 @@ def send_contact_request(request, event_id, user_id):
 
     elif created:
         messages.success(request, "Contact request sent.")
+
+    elif contact_request.status == ContactRequest.Status.DECLINED:
+        messages.info(request, retry_message(contact_request))
 
     elif contact_request.sender_id == request.user.pk:
         messages.info(

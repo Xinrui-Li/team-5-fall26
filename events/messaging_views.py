@@ -16,7 +16,11 @@ from accounts.ban_responses import BAN_MESSAGE
 from accounts.ban_services import get_active_ban
 from accounts.models import ContactPermission, User
 
-from .contact_services import create_contact_request, shared_upcoming_events
+from .contact_services import (
+    create_contact_request,
+    retry_message,
+    shared_upcoming_events,
+)
 from .conversation_services import get_accessible_conversation, has_accepted_contact
 from .forms import ContactStartForm, DirectMessageForm
 from .models import ContactRequest, Conversation, DirectMessage
@@ -136,6 +140,11 @@ def message_user(request, user_id):
                     request.user, recipient
                 )
                 return redirect("conversation", conversation_id=conversation.pk)
+            if (
+                contact_request is not None
+                and contact_request.status == ContactRequest.Status.DECLINED
+            ):
+                messages.info(request, retry_message(contact_request))
         return redirect("message_user", user_id=recipient.pk)
 
     if request.method == "POST":
@@ -168,6 +177,9 @@ def message_user(request, user_id):
                     request.user, recipient
                 )
                 return redirect("conversation", conversation_id=conversation.pk)
+            if contact_request.status == ContactRequest.Status.DECLINED:
+                messages.info(request, retry_message(contact_request))
+                return redirect("message_user", user_id=recipient.pk)
             if not created:
                 messages.info(
                     request,

@@ -567,11 +567,15 @@ class ContactRequestViewTests(CommunityViewTestBase):
         )
 
     def test_declined_request_can_be_sent_again(self):
-        ContactRequest.objects.create(
+        """After the cooldown that follows a decline (#250), Alice can retry."""
+        declined = ContactRequest.objects.create(
             event=self.event,
             sender=self.alice,
             recipient=self.bob,
             status=ContactRequest.Status.DECLINED,
+        )
+        ContactRequest.objects.filter(pk=declined.pk).update(
+            updated_at=timezone.now() - timedelta(days=31)
         )
 
         response = self.client.post(
