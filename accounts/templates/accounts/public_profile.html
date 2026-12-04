@@ -1,5 +1,5 @@
 
-{% load static %}
+{% load static tz %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -532,7 +532,7 @@
                                 >{{ event.title }}</a>
 
                                 <div class="profile-event-meta">
-                                    <span>{{ event.start_time|date:"M d, Y, g:i A" }}</span>
+                                    <span>{% timezone "America/New_York" %}{{ event.start_time|date:"M d, Y, g:i A" }}{% endtimezone %}</span>
                                     {% if event.location %}
                                         <span>{{ event.location }}</span>
                                     {% endif %}

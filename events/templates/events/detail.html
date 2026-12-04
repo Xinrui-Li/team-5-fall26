@@ -1211,6 +1211,7 @@
             </p>
         {% endif %}
 
+        {% timezone "America/New_York" %}
         <div class="discussion-list">
             {% for post in posts %}
                 <article class="discussion-post" id="comment-{{ post.pk }}">
@@ -1295,6 +1296,7 @@
                 <p class="empty-message">No discussion posts yet.</p>
             {% endfor %}
         </div>
+        {% endtimezone %}
     </section>
 </div>
 </div>

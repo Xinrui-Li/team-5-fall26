@@ -1,5 +1,5 @@
 {# Rating card in the event page's action panel, shown to attendees once the event is over. #}
-{% with host_name=event.host.display_name|default:event.host.username %}
+{% load tz %}{% with host_name=event.host.display_name|default:event.host.username %}
 <section class="rate-card" id="rate-host" aria-labelledby="rate-host-title">
     {% if my_rating %}
         <h2 class="rate-title" id="rate-host-title">Your rating</h2>
@@ -29,7 +29,7 @@
             </fieldset>
             <label class="rate-comment-label" for="rate-comment">Comment <span>(optional)</span></label>
             <textarea id="rate-comment" name="comment" rows="3" maxlength="{{ comment_max_length }}" placeholder="What went well, or what could be better?">{{ my_rating.comment }}</textarea>
-            <p class="rate-note">Your name isn't shown with your rating.{% if rating_closes_at %} You can change it until {{ rating_closes_at|date:"M j" }}.{% endif %}</p>
+            <p class="rate-note">Your name isn't shown with your rating.{% if rating_closes_at %} You can change it until {% timezone "America/New_York" %}{{ rating_closes_at|date:"M j" }}{% endtimezone %}.{% endif %}</p>
             <button class="detail-button" type="submit">{% if my_rating %}Update rating{% else %}Save rating{% endif %}</button>
         </form>
     {% endif %}
