@@ -717,7 +717,7 @@ class ContactRequestViewTests(CommunityViewTestBase):
             )
         )
 
-        self.assertEqual(response.status_code, 404)
+        self.assertRedirects(response, reverse("event_detail", args=[self.event.pk]))
         contact_request.refresh_from_db()
         self.assertEqual(
             contact_request.status,

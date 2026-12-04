@@ -316,13 +316,16 @@ def send_contact_request(request, event_id, user_id):
 @login_required
 @require_POST
 def respond_to_contact_request(request, request_id, action):
-    """Accept or decline a pending contact request addressed to the user."""
+    """Accept or decline a pending contact request addressed to the user.
+
+    A request that was already answered, for example in another tab, keeps
+    its first answer. The page reloads with a message saying what it was.
+    """
     with transaction.atomic():
         contact_request = get_object_or_404(
             ContactRequest.objects.select_for_update(),
             pk=request_id,
             recipient=request.user,
-            status=ContactRequest.Status.PENDING,
         )
 
         destination = (
@@ -330,6 +333,11 @@ def respond_to_contact_request(request, request_id, action):
             if request.POST.get("return_to") == "notifications"
             else event_detail_url(contact_request.event_id)
         )
+
+        if contact_request.status != ContactRequest.Status.PENDING:
+            answer = contact_request.get_status_display().lower()
+            messages.info(request, f"You already {answer} this contact request.")
+            return redirect(destination)
 
         if action == "accept":
             contact_request.status = ContactRequest.Status.ACCEPTED
