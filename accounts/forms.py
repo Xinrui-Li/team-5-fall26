@@ -124,6 +124,17 @@ class AccountSettingsForm(forms.ModelForm):
         else:
             self.fields["allow_direct_contact"].initial = False
 
+    def clean(self):
+        """Keep similar-event discovery off while profile sharing is off.
+
+        Discovery only works with sharing on, so saving it as on without
+        sharing showed a setting the site ignores (#249).
+        """
+        cleaned = super().clean()
+        if not cleaned.get("share_profile_with_attendees"):
+            cleaned["discoverable_for_similar_events"] = False
+        return cleaned
+
     def clean_profile_photo(self):
         """Validate and sanitize new images while preserving the original framing."""
 

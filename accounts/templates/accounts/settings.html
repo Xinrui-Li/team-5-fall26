@@ -204,6 +204,10 @@
     flex-shrink: 0;
   }
 
+  .privacy-option.is-disabled {
+    opacity: 0.55;
+  }
+
   .option-title {
     display: block;
     font-weight: 600;
@@ -510,6 +514,10 @@
 {% if not active_ban %}
 <script
   src="{% static 'accounts/profile-photo-preview.js' %}"
+  defer
+></script>
+<script
+  src="{% static 'accounts/privacy-options.js' %}"
   defer
 ></script>
 {% endif %}
