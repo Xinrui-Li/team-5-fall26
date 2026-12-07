@@ -175,6 +175,12 @@ class FilterEventsTests(TestCase):
         self.assertEqual(list(self.filtered(date_from="2099-01-10")), [later])
         self.assertEqual(list(self.filtered(date_to="2099-01-10")), [early])
 
+    def test_maximum_end_date_includes_only_dated_events(self):
+        dated = make_event("dated", start_time=at(20))
+        make_event("undated")
+
+        self.assertEqual(list(self.filtered(date_to="9999-12-31")), [dated])
+
     def test_boroughs_come_from_park_id_prefixes(self):
         """Park IDs decide the borough, case-insensitively, and any may match."""
         brooklyn = make_event("bk", park_ids="B073")
