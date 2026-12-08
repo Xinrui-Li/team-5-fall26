@@ -1,6 +1,6 @@
 """Filters that narrow event listings by date, time of day, borough, and category."""
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django import forms
@@ -260,7 +260,10 @@ def filter_events(events, filters):
             Q(end_time__gte=start_of_day(start))
             | Q(end_time__isnull=True, start_time__gte=start_of_day(start))
         )
-    if end:
+    if end == date.max:
+        # Every representable start date is in bounds, but undated events are not.
+        events = events.filter(start_time__isnull=False)
+    elif end:
         events = events.filter(start_time__lt=start_of_day(end + timedelta(days=1)))
     if filters.get("time"):
         first, end_hour = TIME_HOURS[filters["time"]]

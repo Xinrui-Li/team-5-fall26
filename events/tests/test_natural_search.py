@@ -439,6 +439,14 @@ class NaturalLanguageSearchPageTests(TestCase):
             ],
         )
 
+    def test_maximum_date_search_returns_empty_results(self, today):
+        response = self.ask("12/31/9999")
+        self.assertIn(("date_to", "9999-12-31"), self.redirect_params(response))
+
+        results = self.client.get(response["Location"])
+        self.assertEqual(results.status_code, 200)
+        self.assertEqual(list(results.context["events"]), [])
+
     def test_results_page_shows_how_the_search_was_read(self, today):
         response = self.client.get(
             self.ask("yoga in Brooklyn this weekend")["Location"]
@@ -702,6 +710,11 @@ class ArchiveNaturalSearchTests(TestCase):
                 ("asked", "yesterday"),
             ],
         )
+
+    def test_maximum_date_search_returns_empty_archive(self, today):
+        response = self.ask("Dec 31 9999", follow=True)
+
+        self.assertContains(response, "No archived events match your search.")
 
     def test_yesterday_lists_only_yesterdays_past_events(self, today):
         response = self.ask("yesterday", follow=True)
