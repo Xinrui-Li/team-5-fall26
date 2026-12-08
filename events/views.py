@@ -352,7 +352,7 @@ def plan_timeline(hosted_events, registrations):
         timed = [p for p in day_plans if p["event"].start_time and p["event"].end_time]
         for i, p1 in enumerate(timed):
             e1 = p1["event"]
-            for p2 in timed[i + 1:]:
+            for p2 in timed[i + 1 :]:
                 e2 = p2["event"]
                 if e1.start_time < e2.end_time and e2.start_time < e1.end_time:
                     p1["has_conflict"] = True
@@ -520,17 +520,24 @@ def register_event(request, pk):
     # check time conflict
     conflicts = []
     if event.start_time and event.end_time:
-        user_regs = Registration.objects.filter(
-            user=request.user,
-            event__status=Event.Status.UPCOMING,
-        ).exclude(event=event).select_related("event")
+        user_regs = (
+            Registration.objects.filter(
+                user=request.user,
+                event__status=Event.Status.UPCOMING,
+            )
+            .exclude(event=event)
+            .select_related("event")
+        )
 
         for reg in user_regs:
             other = reg.event
             if not other.is_open or other.is_cancelled:
                 continue
             if other.start_time and other.end_time:
-                if event.start_time < other.end_time and other.start_time < event.end_time:
+                if (
+                    event.start_time < other.end_time
+                    and other.start_time < event.end_time
+                ):
                     conflicts.append(other)
 
     # If there are conflicts and the user has not confirmed yet,
